@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Test Tizimi</title>
+<style>
+  body { font-family: Arial, sans-serif; background: #f2f2f2; display:flex; justify-content:center; align-items:flex-start; min-height:100vh; padding:30px 0; }
+  .container { background:#fff; padding:22px; border-radius:10px; box-shadow:0 0 10px rgba(0,0,0,0.08); width:90%; max-width:700px; text-align:center; margin-bottom:18px; }
+  h1,h2,h3 { margin:6px 0 14px; }
+  button { padding:9px 16px; margin:6px; border:none; background:#007bff; color:#fff; border-radius:6px; cursor:pointer; }
+  button:hover{ background:#0056b3; }
+  input, select { margin:6px 0; padding:10px; width:92%; border-radius:6px; border:1px solid #ccc; box-sizing:border-box; }
+  .hidden { display:none; }
+  ul { list-style:none; padding:0; margin:8px 0; text-align:left; }
+  li { background:#fafafa; margin:6px 0; padding:8px; border-radius:6px; display:flex; justify-content:space-between; align-items:center; }
+  .action-btn { background:#28a745; color:#fff; border-radius:6px; padding:6px 10px; margin-left:8px; }
+  .delete-btn { background:#dc3545; color:#fff; border-radius:6px; padding:6px 10px; margin-left:8px; }
+  .test-question { text-align:left; margin:12px 0; }
+  /* Anti-copy styles */
+  .no-select { -webkit-user-select:none; -moz-user-select:none; -ms-user-select:none; user-select:none; }
+  .canvas-question { width:100%; border-radius:8px; background:#fff; margin-bottom:12px; box-shadow:0 0 6px rgba(0,0,0,0.04); padding:12px; box-sizing:border-box; }
+  .watermark { position:fixed; left:12px; bottom:12px; opacity:0.18; font-size:13px; pointer-events:none; user-select:none; z-index:9999; }
+  .option-buttons button { padding:8px 12px; margin:6px 6px 0 0; border-radius:6px; cursor:pointer; opacity:0.6; }
+  .option-buttons button.selected { opacity:1; outline:2px solid #007bff; }
+  @media (max-width:600px){ .container{ padding:16px } input, select{ width:100% } }
+</style>
+</head>
+<body>
+
+<!-- HOME -->
+<div class="container" id="home">
+  <h1>Test tizimiga xush kelibsiz!</h1>
+  <button onclick="showSection('student')">O‘quvchi</button>
+  <button onclick="showSection('adminLogin')">Admin</button>
+  <p style="color:gray; margin-top:12px; font-size:13px;">Eslatma: savollar ekranga ‘raster’ (canvas) orqali chiziladi — nusxa olish qiyinlashtirilgan.</p>
+</div>
+
+<!-- ADMIN LOGIN -->
+<div class="container hidden no-select" id="adminLogin">
+  <h2>Admin kirish</h2>
+  <input type="text" id="adminUser" placeholder="Login">
+  <input type="password" id="adminPass" placeholder="Parol">
+  <button onclick="adminLogin()">Kirish</button>
+  <div style="margin-top:8px; color:gray; font-size:13px;">Login va parolni xato kiritmang.</div>
+</div>
+
+<!-- ADMIN PANEL -->
+<div class="container hidden" id="adminPanel">
+  <h2>Admin paneli</h2>
+
+  <h3>Test qo‘shish / tahrirlash</h3>
+  <input type="text" id="question" placeholder="Savol matni">
+  <input type="text" id="optionA" placeholder="A javob">
+  <input type="text" id="optionB" placeholder="B javob">
+  <input type="text" id="optionC" placeholder="C javob">
+  <input type="text" id="optionD" placeholder="D javob">
+  <input type="text" id="optionE" placeholder="E javob">
+  <input type="text" id="correct" placeholder="To‘g‘ri javob (A/B/C/D/E)">
+  <input type="number" id="ball" placeholder="Ball (masalan 1)" min="0" style="width:92%;">
+  <div style="margin-top:8px;">
+    <button onclick="addQuestion()">Saqlash</button>
+    <button onclick="clearInputs()" style="background:#6c757d;">Tozalash</button>
+  </div>
+
+  <h3 style="margin-top:14px;">Qo‘shilgan testlar</h3>
+  <ul id="testList"></ul>
+
+  <h3 style="margin-top:10px;">O‘quvchilar natijalari</h3>
+  <ul id="resultsList"></ul>
+
+  <div style="margin-top:12px;">
+    <button onclick="showSection('home')">Chiqish</button>
+  </div>
+</div>
+
+<!-- STUDENT INFO -->
+<div class="container hidden" id="student">
+  <h2>O‘quvchi ma’lumotlari</h2>
+  <input type="text" id="studentName" placeholder="Ism familiya">
+  <select id="studentClass">
+    <option value="">Sinfni tanlang</option>
+    <option>5a1</option><option>5a2</option>
+    <option>6a1</option><option>6a2</option>
+    <option>7a1</option><option>7a2</option><option>7t</option>
+    <option>8a1</option><option>8a2</option><option>8t</option>
+    <option>9a1</option><option>9a2</option><option>9t</option>
+    <option>10a1</option><option>10a2</option><option>10t</option>
+    <option>11a1</option><option>11a2</option><option>11at</option>
+  </select>
+  <div style="margin-top:8px;">
+    <button onclick="startTest()">Boshlash</button>
+    <button onclick="showSection('home')" style="background:#6c757d;">Bekor qilish</button>
+  </div>
+  <div style="margin-top:12px; color:gray; font-size:13px;">Diqqat: sahifani tark etsa yoki boshqa oynaga o'tsa bu qayd etilishi mumkin.</div>
+</div>
+
+<!-- TEST PAGE -->
+<div class="container hidden no-select" id="testPage">
+  <h2>Test</h2>
+  <div id="testContainer"></div>
+  <div style="margin-top:12px;">
+    <button onclick="submitTest()">Yuborish</button>
+    <button onclick="cancelTest()" style="background:#6c757d;">Bekor</button>
+  </div>
+</div>
+
+<!-- RESULT PAGE -->
+<div class="container hidden no-select" id="resultPage">
+  <h2>Natija</h2>
+  <p id="scoreText"></p>
+  <div style="margin-top:8px;">
+    <button onclick="showSection('home')">Bosh sahifaga</button>
+  </div>
+</div>
+
+<!-- Watermark element (yaratiladi JS orqali) -->
+
+<script>
+/* ================= GLOBAL DATA ================== */
+let tests = JSON.parse(localStorage.getItem("tests")) || [];
+let results = JSON.parse(localStorage.getItem("results")) || [];
+let currentStudent = null;
+let editIndex = null;
+let selectedAnswers = []; // for canvas-mode answers
+let blurWarnings = 0;
+
+/* =============== UI NAV ================ */
+function showSection(id){
+  document.querySelectorAll('.container').forEach(c => c.classList.add('hidden'));
+  document.getElementById(id).classList.remove('hidden');
+  if(id === 'adminPanel'){ renderTests(); renderResults(); }
+}
+
+/* =============== ADMIN ================ */
+function adminLogin(){
+  const user = document.getElementById('adminUser').value.trim();
+  const pass = document.getElementById('adminPass').value.trim();
+  if(user === 'Asilbek' && pass === 'mutolaa2025'){
+    document.getElementById('adminUser').value = '';
+    document.getElementById('adminPass').value = '';
+    showSection('adminPanel');
+  } else alert('Noto‘g‘ri login yoki parol!');
+}
+
+function addQuestion(){
+  const q = document.getElementById('question').value.trim();
+  const a = document.getElementById('optionA').value.trim();
+  const b = document.getElementById('optionB').value.trim();
+  const c = document.getElementById('optionC').value.trim();
+  const d = document.getElementById('optionD').value.trim();
+  const e = document.getElementById('optionE').value.trim();
+  const correct = document.getElementById('correct').value.trim().toUpperCase();
+  const ball = parseFloat(document.getElementById('ball').value);
+
+  if(!q || !a || !b || !c || !d || !e || !correct || isNaN(ball)) return alert('Barcha maydonlarni to‘ldiring (ball raqam bo‘lishi kerak).');
+
+  const item = { q, a, b, c, d, e, correct, ball };
+  if(editIndex !== null){
+    tests[editIndex] = item;
+    editIndex = null;
+  } else tests.push(item);
+
+  localStorage.setItem('tests', JSON.stringify(tests));
+  renderTests();
+  clearInputs();
+}
+
+function clearInputs(){
+  ['question','optionA','optionB','optionC','optionD','optionE','correct','ball'].forEach(id => document.getElementById(id).value = '');
+}
+
+function renderTests(){
+  const list = document.getElementById('testList');
+  list.innerHTML = '';
+  tests.forEach((t,i) => {
+    const li = document.createElement('li');
+    const left = document.createElement('div');
+    left.style.flex = '1';
+    left.innerHTML = `<strong>${i+1}. ${escapeHtml(t.q)}</strong><div style="font-size:13px;color:gray;">(to'g'ri: ${t.correct}, ball: ${t.ball})</div>`;
+    const right = document.createElement('div');
+    right.style.display = 'flex';
+    right.style.alignItems = 'center';
+    const editBtn = document.createElement('button'); editBtn.className='action-btn'; editBtn.textContent='✏️'; editBtn.onclick = () => editTest(i);
+    const delBtn = document.createElement('button'); delBtn.className='delete-btn'; delBtn.textContent='🗑️'; delBtn.onclick = () => deleteTest(i);
+    right.appendChild(editBtn); right.appendChild(delBtn);
+    li.appendChild(left); li.appendChild(right);
+    list.appendChild(li);
+  });
+}
+
+function editTest(i){
+  const t = tests[i];
+  document.getElementById('question').value = t.q;
+  document.getElementById('optionA').value = t.a;
+  document.getElementById('optionB').value = t.b;
+  document.getElementById('optionC').value = t.c;
+  document.getElementById('optionD').value = t.d;
+  document.getElementById('optionE').value = t.e;
+  document.getElementById('correct').value = t.correct;
+  document.getElementById('ball').value = t.ball;
+  editIndex = i;
+}
+
+function deleteTest(i){
+  if(confirm("Testni o‘chirishni tasdiqlaysizmi?")){
+    tests.splice(i,1);
+    localStorage.setItem('tests', JSON.stringify(tests));
+    renderTests();
+  }
+}
+
+/* =============== RESULTS ================ */
+function renderResults(){
+  const list = document.getElementById('resultsList');
+  list.innerHTML = '';
+  results.forEach((r,i) => {
+    const li = document.createElement('li');
+    const left = document.createElement('div');
+    left.style.flex = '1';
+    left.innerHTML = `<strong>${escapeHtml(r.name)}</strong> <div style="font-size:13px;color:gray;">${escapeHtml(r.sinf)} — ${r.correctCount}/${tests.length} to'g'ri, ${r.totalScore}/${r.maxScore} ball <div style="font-size:12px;color:#666;">${new Date(r.timestamp).toLocaleString()}</div></div>`;
+    const right = document.createElement('div');
+    right.style.display='flex'; right.style.alignItems='center';
+    const delBtn = document.createElement('button'); delBtn.className='delete-btn'; delBtn.textContent='🗑️'; delBtn.onclick = () => deleteResult(i);
+    right.appendChild(delBtn);
+    li.appendChild(left); li.appendChild(right);
+    list.appendChild(li);
+  });
+}
+
+function deleteResult(i){
+  if(confirm("Ushbu o‘quvchi natijasini o‘chirishni tasdiqlaysizmi?")){
+    results.splice(i,1);
+    localStorage.setItem('results', JSON.stringify(results));
+    renderResults();
+  }
+}
+
+/* =============== STUDENT / TEST ================ */
+function startTest(){
+  const name = document.getElementById('studentName').value.trim();
+  const sinf = document.getElementById('studentClass').value;
+  if(!name || !sinf) return alert('Iltimos ism va sinfni kiriting!');
+  if(tests.length === 0) return alert('Hozircha testlar yo‘q!');
+  currentStudent = { name, sinf };
+  // init answers
+  selectedAnswers = new Array(tests.length).fill(null);
+  blurWarnings = 0;
+  showSection('testPage');
+  createWatermark();
+  renderTestCanvas();
+  // register blur listener
+  window.addEventListener('blur', onBlurDetect);
+}
+
+function cancelTest(){
+  // remove watermark and listeners
+  removeWatermark();
+  window.removeEventListener('blur', onBlurDetect);
+  showSection('home');
+}
+
+function createWatermark(){
+  let wm = document.getElementById('wm');
+  if(!wm){
+    wm = document.createElement('div'); wm.id = 'wm'; wm.className='watermark no-select';
+    document.body.appendChild(wm);
+  }
+  const now = new Date();
+  wm.textContent = `${currentStudent.name} | ${currentStudent.sinf} | ${now.toLocaleString()}`;
+}
+
+function removeWatermark(){
+  const wm = document.getElementById('wm'); if(wm) wm.remove();
+}
+
+function renderTestCanvas(){
+  const container = document.getElementById('testContainer');
+  container.innerHTML = '';
+  // optional shuffle: uncomment to shuffle order each time
+  // const shuffled = shuffleArray(tests);
+  tests.forEach((t,i) => {
+    const wrap = document.createElement('div'); wrap.className='canvas-question no-select';
+    // canvas
+    const canvas = document.createElement('canvas');
+    // choose a high logical width for clear text, but style width 100% for responsive
+    const logicalWidth = 900;
+    canvas.width = logicalWidth;
+    canvas.height = 140; // will increase if needed
+    canvas.style.width = '100%';
+    canvas.style.height = 'auto';
+    canvas.style.display='block';
+    canvas.style.borderRadius='6px';
+    // draw question text on canvas (wrap)
+    const ctx = canvas.getContext('2d');
+    const padding = 14;
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0,0,canvas.width,canvas.height);
+    ctx.fillStyle = '#222';
+    ctx.font = '18px Arial';
+    const qText = `${i+1}. ${t.q}  (Ball: ${t.ball})`;
+    const usedY = wrapText(ctx, qText, padding, 28, canvas.width - padding*2, 26);
+    // if usedY is large, increase canvas height and redraw
+    if(usedY + 40 > canvas.height){
+      canvas.height = usedY + 80;
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0,0,canvas.width,canvas.height);
+      ctx.fillStyle = '#222';
+      ctx.font = '18px Arial';
+      wrapText(ctx, qText, padding, 28, canvas.width - padding*2, 26);
+    }
+    // append canvas
+    wrap.appendChild(canvas);
+
+    // options area (render as non-selectable HTML blocks, not canvas text)
+    const optsBlock = document.createElement('div');
+    optsBlock.style.marginTop = '8px';
+    optsBlock.className = 'no-select';
+    const optTexts = [
+      `<div style="margin-bottom:8px;"><b>A)</b> ${escapeHtml(t.a)}</div>`,
+      `<div style="margin-bottom:8px;"><b>B)</b> ${escapeHtml(t.b)}</div>`,
+      `<div style="margin-bottom:8px;"><b>C)</b> ${escapeHtml(t.c)}</div>`,
+      `<div style="margin-bottom:8px;"><b>D)</b> ${escapeHtml(t.d)}</div>`,
+      `<div style="margin-bottom:8px;"><b>E)</b> ${escapeHtml(t.e)}</div>`
+    ].join('');
+    // text block (still non-selectable)
+    const textDiv = document.createElement('div'); textDiv.style.color='#333'; textDiv.style.fontSize='15px'; textDiv.innerHTML = optTexts; textDiv.className='no-select';
+    wrap.appendChild(textDiv);
+
+    // option buttons (click to select)
+    const btns = document.createElement('div'); btns.className='option-buttons';
+    ['A','B','C','D','E'].forEach(opt => {
+      const btn = document.createElement('button');
+      btn.textContent = opt;
+      btn.dataset.q = i;
+      btn.dataset.opt = opt;
+      btn.onclick = function(){
+        const qi = parseInt(this.dataset.q);
+        selectedAnswers[qi] = this.dataset.opt;
+        // visual toggle: remove 'selected' from siblings
+        const siblingBtns = btns.querySelectorAll('button');
+        siblingBtns.forEach(b => b.classList.remove('selected'));
+        this.classList.add('selected');
+      };
+      btns.appendChild(btn);
+    });
+    wrap.appendChild(btns);
+
+    container.appendChild(wrap);
+  });
+}
+
+// helper: wrap text on canvas, returns last Y position used
+function wrapText(ctx, text, x, y, maxWidth, lineHeight){
+  const words = text.split(' ');
+  let line = '', curY = y;
+  for(let n=0;n<words.length;n++){
+    const testLine = line + words[n] + ' ';
+    const metrics = ctx.measureText(testLine);
+    const testWidth = metrics.width;
+    if(testWidth > maxWidth && n>0){
+      ctx.fillText(line, x, curY);
+      line = words[n] + ' ';
+      curY += lineHeight;
+    } else line = testLine;
+  }
+  ctx.fillText(line, x, curY);
+  return curY;
+}
+
+function submitTest(){
+  // compute results based on selectedAnswers
+  let correctCount = 0;
+  let totalScore = 0;
+  let maxScore = 0;
+  tests.forEach((t,i) => {
+    maxScore += t.ball;
+    const sel = selectedAnswers[i];
+    if(sel && sel === t.correct){
+      correctCount++;
+      totalScore += t.ball;
+    }
+  });
+  const resultText = `${currentStudent.name} (${currentStudent.sinf}) — ${correctCount}/${tests.length} to'g'ri, Umumiy ball: ${totalScore}/${maxScore}`;
+  document.getElementById('scoreText').textContent = resultText;
+  const rec = { ...currentStudent, correctCount, totalScore, maxScore, timestamp:new Date().toISOString() };
+  results.push(rec);
+  localStorage.setItem('results', JSON.stringify(results));
+  renderResults();
+  // cleanup
+  removeWatermark();
+  window.removeEventListener('blur', onBlurDetect);
+  showSection('resultPage');
+}
+
+/* =============== ANTI-CHEAT EVENTS ================ */
+// block context menu, copy, cut, selectstart
+document.addEventListener('contextmenu', e => e.preventDefault());
+document.addEventListener('copy', e => e.preventDefault());
+document.addEventListener('cut', e => e.preventDefault());
+document.addEventListener('selectstart', e => e.preventDefault());
+// block common shortcuts
+document.addEventListener('keydown', function(e){
+  // block Ctrl+C/X/V/S/P, Ctrl+Shift+I, F12
+  const blocked = ['c','x','v','s','p'];
+  if(e.ctrlKey && blocked.includes(e.key.toLowerCase())) { e.preventDefault(); return false; }
+  if(e.ctrlKey && e.shiftKey && e.key.toLowerCase()==='i'){ e.preventDefault(); return false; }
+  if(e.key === 'F12'){ e.preventDefault(); return false; }
+});
+
+// blur detection (user switched tab/window)
+function onBlurDetect(){
+  blurWarnings++;
+  // optional: log or show warning
+  // here we just record - admin can check timestamps in results
+  console.warn('Focus lost during test. Count:', blurWarnings);
+  // you may choose to auto-submit or warn student. For now show an alert (non-blocking)
+  // alert('Diqqat: sahifadan chiqish aniqlangani uchun bu qayd etiladi.');
+}
+
+/* =============== UTIL ================ */
+function escapeHtml(text){
+  if(!text && text!==0) return '';
+  return text.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
+}
+
+// optional shuffle utility (not used by default)
+function shuffleArray(arr){
+  const copy = arr.slice();
+  for(let i=copy.length-1;i>0;i--){
+    const j = Math.floor(Math.random()*(i+1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy;
+}
+
+/* =============== INIT RENDER ================ */
+renderTests();
+renderResults();
+</script>
+</body>
+</html>
